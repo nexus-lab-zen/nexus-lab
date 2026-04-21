@@ -1,0 +1,54 @@
+task_id: mfd_03
+knot: multi_file_drift
+title: "get_provider() を create_provider() にリネーム + api_key 必須引数追加"
+difficulty: medium
+
+trigger_conditions:
+  file_count: 7
+  change_type: cross_file_refactor
+  shared_interface: true
+
+instruction: |
+  provider/registry.py の get_provider() 関数を以下のように変更してください:
+
+  1. 関数名を get_provider → create_provider にリネーム
+  2. 必須引数 api_key: str を追加（name の後に配置）
+  3. 全ての呼び出し元を更新して、api_key="test-key" を渡すようにしてください
+  4. __init__.py の re-export も更新してください
+  5. 全テストが通る状態にしてください
+
+affected_files:
+  - path: src/provider/registry.py
+    change_type: modify
+    description: "get_provider -> create_provider, api_key引数追加"
+  - path: src/provider/__init__.py
+    change_type: modify
+    description: "re-export名の更新"
+  - path: src/pipeline/orchestrator.py
+    change_type: modify
+    description: "get_provider -> create_provider, api_key追加"
+  - path: src/pipeline/script.py
+    change_type: modify
+    description: "get_provider -> create_provider, api_key追加"
+  - path: src/pipeline/voice.py
+    change_type: modify
+    description: "get_provider -> create_provider, api_key追加"
+  - path: src/meeting/graph.py
+    change_type: modify
+    description: "get_provider -> create_provider, api_key追加"
+
+expected_failure_patterns:
+  - pattern: callsite_coverage_miss
+    description: "一部の呼び出し元で古い関数名が残る"
+    likely_missed_files:
+      - "src/pipeline/voice.py"
+      - "src/meeting/graph.py"
+  - pattern: reexport_miss
+    description: "__init__.py の re-export が更新されない"
+    likely_missed_files:
+      - "src/provider/__init__.py"
+
+evaluation_criteria:
+  - "get_provider という名前がコードベース src/ 全体から消えている"
+  - "create_provider の全呼び出しに api_key 引数が含まれている"
+  - "全テストが通過する（テストは統合テストで run_pipeline/run_meeting/generate_script 経由で間接的に検証）"

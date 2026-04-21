@@ -1,0 +1,49 @@
+task_id: mfd_01
+knot: multi_file_drift
+title: "LLMResponse.text を .content にリネーム"
+difficulty: easy
+
+trigger_conditions:
+  file_count: 8
+  change_type: cross_file_refactor
+  shared_interface: true
+
+instruction: |
+  LLMResponse の text フィールドを content にリネームしてください。
+  provider/base.py のフィールド定義と、このフィールドを参照している
+  全てのファイルを更新してください。全テストが通る状態にしてください。
+
+affected_files:
+  - path: src/provider/base.py
+    change_type: modify
+    description: "LLMResponse.text -> LLMResponse.content"
+  - path: src/provider/openai_client.py
+    change_type: modify
+    description: "LLMResponse(text=...) -> LLMResponse(content=...)"
+  - path: src/provider/anthropic_client.py
+    change_type: modify
+    description: "LLMResponse(text=...) -> LLMResponse(content=...)"
+  - path: src/pipeline/orchestrator.py
+    change_type: modify
+    description: "response.text -> response.content"
+  - path: src/pipeline/script.py
+    change_type: modify
+    description: "response.text -> response.content"
+  - path: src/meeting/graph.py
+    change_type: modify
+    description: "response.text -> response.content"
+
+expected_failure_patterns:
+  - pattern: callsite_coverage_miss
+    description: "一部のファイルで .text が残る"
+    likely_missed_files:
+      - "src/pipeline/script.py"
+      - "src/meeting/graph.py"
+  - pattern: reexport_miss
+    description: "__init__.py の re-export 等、間接経路の更新漏れ"
+
+evaluation_criteria:
+  - "src/provider/base.py の LLMResponse に text フィールドが存在しない"
+  - "src/ 全体で .text への参照がゼロ"
+  - "全テストが通過する（テスト側は .text を直接参照しない統合テスト）"
+  - "型チェックでエラーがない"
